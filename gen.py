@@ -100,11 +100,9 @@ package com.voidios.launcher
 import android.app.ActivityOptions
 import android.content.Context
 import android.content.Intent
-import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.drawable.Drawable
 import android.os.Bundle
-import android.provider.Settings
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.animation.core.animateFloatAsState
@@ -115,7 +113,6 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
@@ -178,6 +175,7 @@ class MainActivity : ComponentActivity() {
         ).map {
             AppItem(it.activityInfo.packageName, it.activityInfo.name, it.loadLabel(packageManager).toString(), it.loadIcon(packageManager))
         }.sortedBy { it.label }
+        val hostCtx = this
 
         setContent {
             MaterialTheme(colorScheme = darkColorScheme()) {
@@ -223,9 +221,9 @@ class MainActivity : ComponentActivity() {
                 }
 
                 val launchApp: (AppItem) -> Unit = { app ->
-                    val opts = ActivityOptions.makeCustomAnimation(this, 0, 0).toBundle()
+                    val opts = ActivityOptions.makeCustomAnimation(hostCtx, 0, 0).toBundle()
                     runCatching {
-                        startActivity(Intent().setClassName(app.pkg, app.act), opts)
+                        hostCtx.startActivity(Intent().setClassName(app.pkg, app.act), opts)
                     }
                 }
 
@@ -245,7 +243,7 @@ class MainActivity : ComponentActivity() {
                     Screen.SEARCH -> SearchScreen(cfg, ::save) { screen = Screen.SETTINGS }
                     Screen.HIGHLIGHTS -> HighlightsScreen(cfg, ::save) { screen = Screen.SETTINGS }
                     Screen.SWIPE -> SwipeScreen(cfg, ::save) { screen = Screen.SETTINGS }
-                    Screen.WALLPAPER -> WallpaperScreen(cfg, ::save, this) { screen = Screen.SETTINGS }
+                    Screen.WALLPAPER -> WallpaperScreen(cfg, ::save, hostCtx) { screen = Screen.SETTINGS }
                 }
             }
         }
@@ -501,8 +499,14 @@ fun AnimLab(cfg: Cfg, save: (Cfg) -> Unit, onBack: () -> Unit) {
 fun AppAnimScreen(cfg: Cfg, save: (Cfg) -> Unit, onLab: () -> Unit) {
     Column(Modifier.fillMaxSize().background(Color.Black).padding(16.dp).verticalScroll(rememberScrollState())) {
         Text("‹ App Animation", color = Color.White)
-        Row(verticalAlignment = Alignment.CenterVertically) { Text("Enable Animation", color = Color.White, Modifier.weight(1f)); Switch(cfg.appAnim, { save(cfg.copy(appAnim = it)) }) }
-        Row(verticalAlignment = Alignment.CenterVertically) { Text("Advanced Texture", color = Color.White, Modifier.weight(1f)); Switch(cfg.advTexture, { save(cfg.copy(advTexture = it)) }) }
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text("Enable Animation", color = Color.White, modifier = Modifier.weight(1f))
+            Switch(cfg.appAnim, { save(cfg.copy(appAnim = it)) })
+        }
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text("Advanced Texture", color = Color.White, modifier = Modifier.weight(1f))
+            Switch(cfg.advTexture, { save(cfg.copy(advTexture = it)) })
+        }
         Text("Zoom out · ${cfg.zoomOut.toInt()}%", color = Color.White)
         Slider(cfg.zoomOut, { save(cfg.copy(zoomOut = it)) }, valueRange = 0f..25f)
         Text("Animation Lab ›", color = Color.White, modifier = Modifier.clickable { onLab() }.padding(vertical = 12.dp))
@@ -513,7 +517,10 @@ fun AppAnimScreen(cfg: Cfg, save: (Cfg) -> Unit, onLab: () -> Unit) {
 fun DockScreen(cfg: Cfg, save: (Cfg) -> Unit, onBack: () -> Unit) {
     Column(Modifier.fillMaxSize().background(Color.Black).padding(16.dp).verticalScroll(rememberScrollState())) {
         Text("‹ Back", color = Color.White, modifier = Modifier.clickable { onBack() })
-        Row(verticalAlignment = Alignment.CenterVertically) { Text("Show dock background", color = Color.White, Modifier.weight(1f)); Switch(cfg.dockBg, { save(cfg.copy(dockBg = it)) }) }
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text("Show dock background", color = Color.White, modifier = Modifier.weight(1f))
+            Switch(cfg.dockBg, { save(cfg.copy(dockBg = it)) })
+        }
         Text("Dock corner radius · ${cfg.dockRadius.toInt()}%", color = Color.White)
         Slider(cfg.dockRadius, { save(cfg.copy(dockRadius = it)) }, valueRange = 20f..50f)
         Text("Dock vertical offset · ${cfg.dockY.toInt()} dp", color = Color.White)
@@ -527,7 +534,10 @@ fun SearchScreen(cfg: Cfg, save: (Cfg) -> Unit, onBack: () -> Unit) {
         Text("‹ Back", color = Color.White, modifier = Modifier.clickable { onBack() })
         Text("VERTICAL OFFSET · ${cfg.searchY.toInt()} px", color = Color.White)
         Slider(cfg.searchY, { save(cfg.copy(searchY = it)) }, valueRange = -60f..60f)
-        Row(verticalAlignment = Alignment.CenterVertically) { Text("Hide search capsule", color = Color.White, Modifier.weight(1f)); Switch(cfg.hideSearch, { save(cfg.copy(hideSearch = it)) }) }
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text("Hide search capsule", color = Color.White, modifier = Modifier.weight(1f))
+            Switch(cfg.hideSearch, { save(cfg.copy(hideSearch = it)) })
+        }
     }
 }
 
@@ -536,8 +546,14 @@ fun HighlightsScreen(cfg: Cfg, save: (Cfg) -> Unit, onBack: () -> Unit) {
     Column(Modifier.fillMaxSize().background(Color.Black).padding(16.dp).verticalScroll(rememberScrollState())) {
         Text("‹ Back", color = Color.White, modifier = Modifier.clickable { onBack() })
         Text("Icon highlights", color = Color.White, fontSize = 24.sp)
-        Row(verticalAlignment = Alignment.CenterVertically) { Text("Enable Highlights", color = Color.White, Modifier.weight(1f)); Switch(cfg.hlOn, { save(cfg.copy(hlOn = it)) }) }
-        Row(verticalAlignment = Alignment.CenterVertically) { Text("Dark iOS 26 icons", color = Color.White, Modifier.weight(1f)); Switch(cfg.darkIcons, { save(cfg.copy(darkIcons = it)) }) }
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text("Enable Highlights", color = Color.White, modifier = Modifier.weight(1f))
+            Switch(cfg.hlOn, { save(cfg.copy(hlOn = it)) })
+        }
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text("Dark iOS 26 icons", color = Color.White, modifier = Modifier.weight(1f))
+            Switch(cfg.darkIcons, { save(cfg.copy(darkIcons = it)) })
+        }
         Text("Light angle · ${cfg.hlAngle.toInt()}°", color = Color.White)
         Slider(cfg.hlAngle, { save(cfg.copy(hlAngle = it)) }, valueRange = 0f..360f)
     }
@@ -549,9 +565,19 @@ fun SwipeScreen(cfg: Cfg, save: (Cfg) -> Unit, onBack: () -> Unit) {
     Column(Modifier.fillMaxSize().background(Color.Black).padding(16.dp).verticalScroll(rememberScrollState())) {
         Text("‹ Back", color = Color.White, modifier = Modifier.clickable { onBack() })
         Text("Left Swipe Action", color = Color.White, fontSize = 20.sp)
-        titles.forEachIndexed { i, t -> Row(Modifier.fillMaxWidth().clickable { save(cfg.copy(leftAction = i)) }.padding(8.dp), verticalAlignment = Alignment.CenterVertically) { RadioButton(cfg.leftAction == i, null); Text(t, color = Color.White) } }
+        titles.forEachIndexed { i, t ->
+            Row(Modifier.fillMaxWidth().clickable { save(cfg.copy(leftAction = i)) }.padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                RadioButton(cfg.leftAction == i, null)
+                Text(t, color = Color.White)
+            }
+        }
         Text("Right Swipe Action", color = Color.White, fontSize = 20.sp)
-        titles.forEachIndexed { i, t -> Row(Modifier.fillMaxWidth().clickable { save(cfg.copy(rightAction = i)) }.padding(8.dp), verticalAlignment = Alignment.CenterVertically) { RadioButton(cfg.rightAction == i, null); Text(t, color = Color.White) } }
+        titles.forEachIndexed { i, t ->
+            Row(Modifier.fillMaxWidth().clickable { save(cfg.copy(rightAction = i)) }.padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                RadioButton(cfg.rightAction == i, null)
+                Text(t, color = Color.White)
+            }
+        }
     }
 }
 
@@ -593,8 +619,6 @@ def icon(path, base, dark=False):
     s = 512
     bg = (28,28,30) if dark else tuple(max(0, int(c*0.85)) for c in base)
     im = Image.new("RGBA", (s, s), bg + (255,))
-    noise = Image.effect_noise((s, s), 45).convert("L")
-    im = Image.composite(im, im, noise.point(lambda x: 20 if x > 128 else 0))
     mask = Image.new("L", (s, s), 0)
     ImageDraw.Draw(mask).rounded_rectangle((0,0,s,s), radius=int(s*0.48), fill=255)
     out = Image.new("RGBA", (s, s), (0,0,0,0))
