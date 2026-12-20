@@ -87,7 +87,7 @@ jobs:
           }
 
           dependencies {
-              val bom = platform("androidx.compose:compose-bom:2025.02.00")
+              val bom = platform("androidx.compose:compose-bom:2024.12.01")
               implementation(bom)
               implementation("androidx.core:core-ktx:1.15.0")
               implementation("androidx.activity:activity-compose:1.10.0")
@@ -563,7 +563,6 @@ jobs:
           import androidx.compose.ui.graphics.Color
           import androidx.compose.ui.graphics.asImageBitmap
           import androidx.compose.ui.graphics.graphicsLayer
-          import androidx.compose.ui.graphics.painter.BitmapPainter
           import androidx.compose.ui.hapticfeedback.HapticFeedbackType
           import androidx.compose.ui.layout.ContentScale
           import androidx.compose.ui.platform.LocalContext
@@ -638,7 +637,7 @@ jobs:
                           )
                       } else if (fallbackBitmap != null) {
                           Image(
-                              painter = BitmapPainter(fallbackBitmap),
+                              bitmap = fallbackBitmap.asImageBitmap(),
                               contentDescription = app.label,
                               contentScale = ContentScale.Crop,
                               modifier = Modifier.fillMaxSize().padding(2.dp)
@@ -2239,148 +2238,4 @@ jobs:
                                       onOpen = { app ->
                                           showDrawer = false
                                           val intent = Intent().setClassName(app.packageName, app.activityName)
-                                          SystemAnimSuppressor.launchWithoutSystemAnim(activity, intent)
-                                      },
-                                      onOpenSettings = {
-                                          showDrawer = false
-                                          nav.navigate("settings")
-                                      }
-                                  )
-                                  else -> NavHost(nav, startDestination = "home") {
-                                      composable("home") {
-                                          Ios26HomeScreen(
-                                              cfg = cfg,
-                                              apps = apps,
-                                              dockApps = apps.takeLast(4),
-                                              onOpenApp = { app ->
-                                                  val intent = Intent().setClassName(app.packageName, app.activityName)
-                                                  SystemAnimSuppressor.launchWithoutSystemAnim(activity, intent)
-                                              },
-                                              onPullDown = { left ->
-                                                  val action = if (left) cfg.leftSwipeAction else cfg.rightSwipeAction
-                                                  when (action) {
-                                                      SwipeAction.BUILTIN_LOCK -> locked = true
-                                                      SwipeAction.BUILTIN_CC -> showCC = true
-                                                      SwipeAction.SEARCH -> showDrawer = true
-                                                      SwipeAction.SYSTEM_NOTIF -> activity.startActivity(
-                                                          Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)
-                                                      )
-                                                      SwipeAction.SYSTEM_CC -> activity.startActivity(
-                                                          Intent(Settings.ACTION_SETTINGS)
-                                                      )
-                                                      SwipeAction.NOTHING -> Unit
-                                                  }
-                                              },
-                                              onOpenSearch = { showDrawer = true },
-                                              onOpenDrawer = { showDrawer = true },
-                                              onOpenSiri = { showDrawer = true }
-                                          )
-                                      }
-                                      composable("settings") {
-                                          SettingsHomeScreen(
-                                              onBack = { nav.popBackStack() },
-                                              onNavigate = { route -> nav.navigate(route) }
-                                          )
-                                      }
-                                      composable("animation_lab") { AnimationLabScreen(cfg, prefs, scope) }
-                                      composable("app_animation") {
-                                          AppAnimationScreen(cfg, prefs, scope) { nav.navigate("animation_lab") }
-                                      }
-                                      composable("dock") { DockCustomizationScreen(cfg, prefs, scope) }
-                                      composable("search") { SearchBarPositionScreen(cfg, prefs, scope) }
-                                      composable("highlights") { IconHighlightsScreen(cfg, prefs, scope) }
-                                      composable("swipe") { SwipeActionsScreen(cfg, prefs, scope) }
-                                      composable("wallpaper") { WallpaperStudioScreen(cfg, prefs, scope) }
-                                  }
-                              }
-                          }
-                      }
-                  }
-              }
-          }
-          '''
-          }
-
-          for path, content in files.items():
-              dir_name = os.path.dirname(path)
-              if dir_name:
-                  os.makedirs(dir_name, exist_ok=True)
-              with open(path, "w", encoding="utf-8") as f:
-                  f.write(content.lstrip("\n"))
-
-          os.makedirs("app/src/main/assets/icons_light", exist_ok=True)
-          os.makedirs("app/src/main/assets/icons_dark", exist_ok=True)
-          os.makedirs("app/src/main/assets/wallpapers", exist_ok=True)
-
-          palette = [
-              (94,139,255),(255,107,129),(255,159,67),(46,213,115),(155,89,182),(72,219,251),
-              (84,160,255),(255,107,107),(255,165,2),(29,209,161),(165,94,234),(72,219,251)
-          ]
-
-          def make_icon(path, base, dark=False):
-              size = 512
-              bg = (28,28,30) if dark else tuple(max(0, int(c*0.85)) for c in base)
-              noise = Image.effect_noise((size, size), 45).convert("RGBA").point(lambda p: int(p * 0.12)).convert("RGBA")
-              base_img = Image.new("RGBA", (size, size), bg + (255,))
-              img = Image.alpha_composite(base_img, noise)
-              mask = Image.new("L", (size, size), 0)
-              ImageDraw.Draw(mask).rounded_rectangle((0,0,size,size), radius=int(size*0.48), fill=255)
-              out = Image.new("RGBA", (size, size), (0,0,0,0))
-              out.paste(img, (0,0), mask)
-              d2 = ImageDraw.Draw(out)
-              g = int(size*0.32)
-              c = size//2
-              glyph = (255,255,255,235) if not dark else tuple(min(255,cc+60) for cc in base)
-              d2.rounded_rectangle((c-g//2,c-g//2,c+g//2,c+g//2), radius=g//4, outline=glyph, width=14)
-              d2.ellipse((c-g//4,c-g//4,c+g//4,c+g//4), fill=glyph)
-              out.save(path, "PNG")
-
-          for i, col in enumerate(palette * 38):
-              make_icon(f"app/src/main/assets/icons_light/icon_light_{i:03d}.png", col, dark=False)
-              make_icon(f"app/src/main/assets/icons_dark/icon_dark_{i:03d}.png", col, dark=True)
-
-          for w in range(10):
-              top = (random.randint(40,130), random.randint(40,120), random.randint(120,220))
-              bot = (random.randint(5,40), random.randint(5,35), random.randint(25,90))
-              grad = Image.new("RGB", (1, 3200))
-              gpx = grad.load()
-              for y in range(3200):
-                  t = y / 3200
-                  gpx[0, y] = (
-                      int(top[0]*(1-t)+bot[0]*t),
-                      int(top[1]*(1-t)+bot[1]*t),
-                      int(top[2]*(1-t)+bot[2]*t)
-                  )
-              img = grad.resize((1440, 3200))
-              noise = Image.effect_noise((1440, 3200), 16).convert("RGB")
-              img = ImageChops.add(img, noise, scale=8)
-              img.save(f"app/src/main/assets/wallpapers/ios26_wall_{w:02d}.webp", "WEBP", quality=90)
-          PYEOF
-
-      - name: Set Android SDK and licenses
-        run: |
-          echo "sdk.dir=$ANDROID_HOME" > local.properties
-          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses >/dev/null 2>&1 || true
-
-      - name: Commit generated project
-        run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add .
-          git diff --staged --quiet || git commit -m "Generate VoidIOS project and assets [skip ci]"
-          git push || true
-
-      - name: Build Debug APK
-        run: gradle assembleDebug --no-daemon --stacktrace
-
-      - name: Upload APK Artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: VoidIOS-debug-apk
-          path: app/build/outputs/apk/debug/app-debug.apk
-
-      - name: Publish APK to Releases
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          gh release create "v1.0-${{ github.run_number }}" app/build/outputs/apk/debug/app-debug.apk --title "VoidIOS APK build ${{ github.run_number }}" --notes "VoidIOS iOS 26 Launcher"
+                                          SystemAnimSuppressor.launchWithoutSystemAnim(activity, intent
